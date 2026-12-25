@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حاسبة balmat</title>
+  <!-- السطران الثابتان للربط (السطر الأول) -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --inp: #0b1220;
+      --txt: #f8fafc;
+      --muted: #94a3b8;
+      --line: #334155;
+      --acc: #38bdf8;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--txt); padding: 14px; }
+    .wrap { max-width: 680px; margin: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.85rem; color: var(--muted); }
+    select, input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--inp); color: var(--txt); font-size: 1rem; }
+    input:invalid, input:focus:invalid { outline: none; border-color: var(--line); box-shadow: none; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    button { flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.98rem; font-weight: 700; cursor: pointer; }
+    #calcBtn { background: var(--acc); color: #0f172a; border: none; }
+    #clearBtn { background: #334155; color: var(--txt); }
+    .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .res-box { background: var(--inp); border: 1px solid var(--line); border-radius: 10px; padding: 12px 10px; text-align: center; }
+    .res-label { font-size: 1.05rem; font-weight: 800; color: var(--acc); margin-bottom: 6px; }
+    .res-val { min-height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 700; color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="grid">
+      <div class="field">
+        <label for="brand">المقص</label>
+        <select id="brand">
+          <option value="balmat" selected>balmat</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="hingeType">نوع المقص</label>
+        <select id="hingeType">
+          <option value="concealed">مخفي</option>
+          <option value="exposed">عادي</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="scissorSize">حجم المقص</label>
+        <select id="scissorSize">
+          <option value="small">صغير</option>
+          <option value="large">كبير</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="lengthInp">طول الدفة</label>
+        <input id="lengthInp" type="text" inputmode="decimal" autocomplete="off" novalidate />
+      </div>
+
+      <div class="field">
+        <label for="widthInp">عرض الدفة</label>
+        <input id="widthInp" type="text" inputmode="decimal" autocomplete="off" novalidate />
+      </div>
+
+      <div class="field">
+        <label for="handleHeightInp">ارتفاع اليد</label>
+        <input id="handleHeightInp" type="text" inputmode="decimal" autocomplete="off" novalidate />
+      </div>
+    </div>
+
+    <div class="btns">
+      <button id="calcBtn" type="button" onclick="calculate()">احسب المقاسات</button>
+      <button id="clearBtn" type="button" onclick="clearFields()">تفريغ الحقول</button>
+    </div>
+
+    <div class="results">
+      <div class="res-box">
+        <div class="res-label">A</div>
+        <div class="res-val" id="outA"></div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">B</div>
+        <div class="res-val" id="outB"></div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">C</div>
+        <div class="res-val" id="outC"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const balmat = {
+      concealed: { a: 410, b: 168.5, c: 168.5 },
+      exposed:   { a: 350, b: 200,   c: 224 }
+    };
+
+    function parseNum(el) {
+      const map = {
+        "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+        "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+        "٫":".","٬":"","،":""," ":""
+      };
+      let raw = el.value.replace(/[٠-٩۰-۹٫٬،\s]/g, ch => map[ch] ?? ch).replace(/,/g, ".");
+      raw = raw.replace(/[^0-9.]/g, "");
+      const parts = raw.split(".");
+      if (parts.length > 2) raw = parts[0] + "." + parts.slice(1).join("");
+      if (el.value !== raw) el.value = raw;
+      return raw === "" ? null : parseFloat(raw);
+    }
+
+    function calculate() {
+      const lVal = parseNum(document.getElementById("lengthInp"));
+      const wVal = parseNum(document.getElementById("widthInp"));
+      const hhVal = parseNum(document.getElementById("handleHeightInp"));
+
+      const hingeType = document.getElementById("hingeType").value;
+      const cfg = balmat[hingeType];
+
+      const isCm = (lVal !== null && lVal < 400) || (wVal !== null && wVal < 400);
+      const scale = isCm ? 10 : 1;
+
+      const wMm = wVal !== null ? wVal * scale : null;
+      const lMm = lVal !== null ? lVal * scale : null;
+      const hhMm = hhVal !== null ? hhVal * scale : null;
+
+      const outA = document.getElementById("outA");
+      const outB = document.getElementById("outB");
+      const outC = document.getElementById("outC");
+
+      if (wMm !== null) {
+        const aMm = Math.max(0, wMm - cfg.a);
+        outA.textContent = String(Math.round((isCm ? aMm / 10 : aMm) * 10) / 10);
+      } else {
+        outA.textContent = "";
+      }
+
+      if (lMm !== null) {
+        const hb = hhMm !== null ? (lMm - hhMm) : (lMm / 2);
+        const bMm = Math.max(0, hb - cfg.b);
+        outB.textContent = String(Math.round((isCm ? bMm / 10 : bMm) * 10) / 10);
+      } else {
+        outB.textContent = "";
+      }
+
+      if (lMm !== null || hhMm !== null) {
+        const hc = hhMm !== null ? hhMm : (lMm / 2);
+        const cMm = Math.max(0, hc - cfg.c);
+        outC.textContent = String(Math.round((isCm ? cMm / 10 : cMm) * 10) / 10);
+      } else {
+        outC.textContent = "";
+      }
+    }
+
+    function clearFields() {
+      ["lengthInp", "widthInp", "handleHeightInp"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      ["outA", "outB", "outC"].forEach(id => {
+        document.getElementById(id).textContent = "";
+      });
+    }
+
+    ["brand", "hingeType", "scissorSize"].forEach(id => {
+      document.getElementById(id).addEventListener("change", calculate);
+    });
+    ["lengthInp", "widthInp", "handleHeightInp"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calculate);
+    });
+
+    // السطر الثاني الثابت للربط
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
